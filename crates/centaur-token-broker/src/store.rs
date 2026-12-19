@@ -18,7 +18,7 @@ pub(crate) type Error = Box<dyn std::error::Error + Send + Sync>;
 const REFRESHABLE: &str = "broker_credentials.dead = FALSE \
      AND ((broker_credentials.\"grant\" = 'refresh_token' \
            AND (broker_credentials.last_refresh IS NULL OR broker_credentials.refresh_token IS NOT NULL)) \
-          OR broker_credentials.\"grant\" IN ('client_credentials', 'password', 'preqin', 'github_app')) \
+          OR broker_credentials.\"grant\" IN ('client_credentials', 'password', 'preqin', 'github_app', 'gcp_workload_identity')) \
      AND (broker_credentials.next_attempt_at IS NULL OR broker_credentials.next_attempt_at <= $1)";
 
 pub(crate) async fn due_credential_ids(
@@ -247,7 +247,9 @@ pub(crate) async fn record_dead(
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE broker_credentials \
-         SET dead = TRUE, dead_reason = $2, updated_at = $3 WHERE id = $1",
+         SET dead = TRUE, dead_reason = $2, access_token = NULL, expires_at = NULL, \
+             updated_at = $3 \
+         WHERE id = $1",
     )
     .bind(id)
     .bind(reason)
